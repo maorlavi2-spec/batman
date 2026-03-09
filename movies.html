@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>באטמן — סרטים</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@400;600;700&family=Frank+Ruhl+Libre:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+  :root{--black:#000;--dark:#080808;--grey-deep:#111;--yellow:#f5c518;--yellow-glow:rgba(245,197,24,0.15);--text:#e8e0d0;--text-dim:#9a9080;}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{background:var(--dark);color:var(--text);font-family:'Frank Ruhl Libre',serif;overflow-x:hidden;cursor:none;}
+  .cursor{width:12px;height:12px;background:var(--yellow);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);mix-blend-mode:difference;}
+  .cursor-ring{width:36px;height:36px;border:1px solid var(--yellow);border-radius:50%;position:fixed;top:0;left:0;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);opacity:0.5;}
+  body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:9997;opacity:0.3;}
+
+  nav{position:fixed;top:0;left:0;right:0;z-index:100;padding:1.2rem 3rem;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(to bottom,rgba(0,0,0,0.9),transparent);transition:background 0.3s;}
+  nav.scrolled{background:rgba(0,0,0,0.97);border-bottom:1px solid rgba(245,197,24,0.1);}
+  .nav-logo{font-family:'Cinzel Decorative',serif;font-size:1rem;color:var(--yellow);text-decoration:none;letter-spacing:0.1em;}
+  .nav-links{display:flex;gap:2rem;list-style:none;direction:rtl;}
+  .nav-links a{font-family:'Cinzel',serif;font-size:0.72rem;color:var(--text-dim);text-decoration:none;letter-spacing:0.2em;text-transform:uppercase;transition:color 0.2s;position:relative;}
+  .nav-links a::after{content:'';position:absolute;bottom:-4px;left:0;right:0;height:1px;background:var(--yellow);transform:scaleX(0);transition:transform 0.3s;}
+  .nav-links a:hover{color:var(--yellow);}
+  .nav-links a:hover::after,.nav-links a.active::after{transform:scaleX(1);}
+  .nav-links a.active{color:var(--yellow);}
+
+  .page-hero{height:70vh;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden;background:#000;}
+  .page-hero-bg{position:absolute;inset:0;background-image:url('https://upload.wikimedia.org/wikipedia/en/1/1c/The_Dark_Knight_%282008_film%29.jpg');background-size:cover;background-position:center;filter:grayscale(30%) brightness(0.2);}
+  .page-hero-gradient{position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,0.2),rgba(0,0,0,0.7),var(--dark));}
+  .page-hero-content{position:relative;z-index:2;text-align:center;}
+  .breadcrumb{font-family:'Cinzel',serif;font-size:0.7rem;color:var(--text-dim);letter-spacing:0.3em;text-transform:uppercase;margin-bottom:1rem;}
+  .breadcrumb a{color:var(--yellow);text-decoration:none;}
+  .page-hero-title{font-family:'Cinzel Decorative',serif;font-size:clamp(2.5rem,7vw,6rem);color:var(--yellow);text-shadow:0 0 80px rgba(245,197,24,0.4);margin-bottom:1rem;}
+  .page-hero-sub{font-family:'Cinzel',serif;font-size:1rem;color:var(--text-dim);letter-spacing:0.3em;text-transform:uppercase;}
+
+  .container{max-width:1200px;margin:0 auto;padding:0 2rem;}
+  .section-label{font-family:'Cinzel',serif;font-size:0.7rem;color:var(--yellow);letter-spacing:0.5em;text-transform:uppercase;margin-bottom:1rem;display:flex;align-items:center;gap:1rem;}
+  .section-label::before,.section-label::after{content:'';flex:1;height:1px;background:var(--yellow);opacity:0.3;}
+
+  /* FILTER TABS */
+  #movies{padding:6rem 0;background:#000;}
+  .filter-bar{display:flex;gap:0.5rem;margin-bottom:3.5rem;flex-wrap:wrap;justify-content:center;}
+  .filter-btn{font-family:'Cinzel',serif;font-size:0.7rem;letter-spacing:0.2em;text-transform:uppercase;padding:0.6rem 1.5rem;border:1px solid rgba(245,197,24,0.2);color:var(--text-dim);background:transparent;cursor:none;transition:all 0.3s;}
+  .filter-btn.active,.filter-btn:hover{border-color:var(--yellow);color:var(--yellow);background:var(--yellow-glow);}
+
+  .movies-list{display:flex;flex-direction:column;gap:2px;}
+
+  /* FEATURED FILM */
+  .film-featured{display:grid;grid-template-columns:300px 1fr;gap:3rem;padding:3rem;background:var(--grey-deep);border:1px solid rgba(245,197,24,0.12);margin-bottom:3rem;position:relative;overflow:hidden;transition:border-color 0.3s;}
+  .film-featured:hover{border-color:rgba(245,197,24,0.35);}
+  .film-featured::before{content:'FEATURED';position:absolute;top:1.5rem;left:1.5rem;font-family:'Cinzel',serif;font-size:0.6rem;color:var(--yellow);letter-spacing:0.4em;background:var(--yellow);color:#000;padding:0.3rem 0.7rem;}
+  .film-featured-poster{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;filter:contrast(1.1);}
+  .film-meta{display:flex;flex-direction:column;justify-content:center;}
+  .film-year{font-family:'Cinzel',serif;font-size:0.75rem;color:var(--yellow);letter-spacing:0.3em;margin-bottom:0.8rem;}
+  .film-title{font-family:'Cinzel Decorative',serif;font-size:2.5rem;color:var(--text);margin-bottom:0.5rem;line-height:1.1;}
+  .film-director{font-size:0.9rem;color:var(--text-dim);margin-bottom:1rem;font-style:italic;}
+  .film-cast{font-family:'Cinzel',serif;font-size:0.8rem;color:var(--yellow);letter-spacing:0.1em;margin-bottom:1.5rem;}
+  .film-desc{font-size:1rem;line-height:1.85;color:var(--text);opacity:0.75;margin-bottom:1.5rem;}
+  .film-rating{display:flex;gap:4px;margin-bottom:1rem;}
+  .star{color:var(--yellow);font-size:1rem;}
+  .film-stats{display:flex;gap:2rem;flex-wrap:wrap;}
+  .film-stat{text-align:center;}
+  .film-stat-val{font-family:'Cinzel Decorative',serif;font-size:1.5rem;color:var(--yellow);display:block;}
+  .film-stat-label{font-size:0.7rem;color:var(--text-dim);letter-spacing:0.2em;text-transform:uppercase;}
+
+  /* MOVIE ROW */
+  .movie-row{display:grid;grid-template-columns:100px 1fr auto;gap:2rem;padding:2rem;background:rgba(0,0,0,0.4);border:1px solid rgba(245,197,24,0.05);align-items:center;transition:background 0.3s,border-color 0.3s;}
+  .movie-row:hover{background:rgba(245,197,24,0.04);border-color:rgba(245,197,24,0.2);}
+  .movie-row-poster{width:100%;aspect-ratio:2/3;object-fit:cover;display:block;filter:grayscale(30%);}
+  .movie-row:hover .movie-row-poster{filter:grayscale(0%);}
+  .movie-row-year{font-family:'Cinzel Decorative',serif;font-size:1.2rem;color:var(--yellow);opacity:0.5;text-align:center;}
+  .movie-row-info h4{font-family:'Cinzel',serif;font-size:1.1rem;color:var(--text);margin-bottom:0.3rem;}
+  .movie-row-info .cast{font-size:0.85rem;color:var(--yellow);opacity:0.8;margin-bottom:0.5rem;}
+  .movie-row-info p{font-size:0.88rem;color:var(--text);opacity:0.6;line-height:1.6;}
+  .movie-row-stars{display:flex;gap:3px;}
+  .movie-row-stars .star{font-size:0.8rem;}
+
+  /* ACTORS SECTION */
+  #actors{padding:7rem 0;background:linear-gradient(180deg,var(--grey-deep) 0%,#000 100%);}
+  .actors-title{font-family:'Cinzel Decorative',serif;font-size:clamp(1.8rem,4vw,3rem);color:var(--text);text-align:center;margin-bottom:3.5rem;}
+  .actors-title span{color:var(--yellow);}
+  .actors-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:1.5rem;}
+  .actor-card{text-align:center;padding:2rem 1rem;border:1px solid rgba(245,197,24,0.08);border-radius:2px;transition:border-color 0.3s,transform 0.3s;}
+  .actor-card:hover{border-color:rgba(245,197,24,0.3);transform:translateY(-6px);}
+  .actor-num{font-family:'Cinzel Decorative',serif;font-size:3rem;color:var(--yellow);opacity:0.15;line-height:1;margin-bottom:0.5rem;}
+  .actor-name{font-family:'Cinzel',serif;font-size:0.95rem;color:var(--yellow);margin-bottom:0.3rem;}
+  .actor-years{font-size:0.8rem;color:var(--text-dim);margin-bottom:0.8rem;}
+  .actor-note{font-size:0.82rem;color:var(--text);opacity:0.55;line-height:1.6;}
+
+  .next-page{padding:5rem 0;background:var(--black);text-align:center;}
+  .next-page p{font-family:'Cinzel',serif;font-size:0.8rem;color:var(--text-dim);letter-spacing:0.3em;text-transform:uppercase;margin-bottom:1.5rem;}
+  .next-page h3{font-family:'Cinzel Decorative',serif;font-size:2rem;color:var(--yellow);margin-bottom:2rem;}
+  .btn-next{font-family:'Cinzel',serif;font-size:0.8rem;letter-spacing:0.25em;text-transform:uppercase;text-decoration:none;padding:1.1rem 2.5rem;border:1px solid var(--yellow);color:#000;background:var(--yellow);transition:all 0.3s;display:inline-block;cursor:none;}
+  .btn-next:hover{background:transparent;color:var(--yellow);}
+
+  footer{background:var(--black);border-top:1px solid rgba(245,197,24,0.1);padding:2.5rem 0;text-align:center;}
+  .footer-nav{display:flex;justify-content:center;gap:2rem;margin:1rem 0;flex-wrap:wrap;}
+  .footer-nav a{font-family:'Cinzel',serif;font-size:0.7rem;color:var(--text-dim);text-decoration:none;letter-spacing:0.2em;transition:color 0.2s;}
+  .footer-nav a:hover{color:var(--yellow);}
+  .footer-txt{font-family:'Cinzel',serif;font-size:0.7rem;color:var(--text-dim);letter-spacing:0.2em;opacity:0.6;}
+
+  @media(max-width:900px){
+    .film-featured{grid-template-columns:1fr;gap:1.5rem;}
+    .actors-grid{grid-template-columns:1fr 1fr;}
+    .movie-row{grid-template-columns:70px 1fr;}
+    .movie-row-year{display:none;}
+    nav{padding:1rem 1.5rem;}
+    .nav-links{gap:1rem;}
+  }
+</style>
+</head>
+<body>
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursor-ring"></div>
+
+<nav id="navbar">
+  <a href="index.html" class="nav-logo">🦇 BATMAN</a>
+  <ul class="nav-links">
+    <li><a href="index.html">ראשי</a></li>
+    <li><a href="origin.html">מקור</a></li>
+    <li><a href="movies.html" class="active">סרטים</a></li>
+    <li><a href="villains.html">אויבים</a></li>
+    <li><a href="universe.html">יקום DC</a></li>
+  </ul>
+</nav>
+
+<div class="page-hero">
+  <div class="page-hero-bg"></div>
+  <div class="page-hero-gradient"></div>
+  <div class="page-hero-content">
+    <p class="breadcrumb"><a href="index.html">ראשי</a> / סרטים</p>
+    <h1 class="page-hero-title">סרטי באטמן</h1>
+    <p class="page-hero-sub">מ-1966 ועד 2022 — כל הגרסאות</p>
+  </div>
+</div>
+
+<section id="movies">
+  <div class="container">
+    <div class="section-label">אוסף שלם</div>
+
+    <!-- FEATURED -->
+    <div class="film-featured">
+      <img class="film-featured-poster" src="https://upload.wikimedia.org/wikipedia/en/1/1c/The_Dark_Knight_%282008_film%29.jpg" alt="The Dark Knight" onerror="this.style.background='#222'">
+      <div class="film-meta">
+        <span class="film-year">2008</span>
+        <h2 class="film-title">The Dark Knight</h2>
+        <p class="film-director">במאי: כריסטופר נולאן</p>
+        <p class="film-cast">כריסטיאן בייל · הית' לדג'ר · אהרון אקהארט · מגי ג'ילנהול</p>
+        <p class="film-desc">הסרט שחצה גבולות. ג'וקר של הית' לדג'ר הפך לאייקון תרבותי שלא יוחלף. נולאן מציג גות'הם ריאליסטית ואפלה, עם דילמות מוסריות שמאתגרות את הגבול בין גיבור לפושע. זכה בפרס אוסקר לתפקיד משנה.</p>
+        <div class="film-rating">
+          <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+        </div>
+        <div class="film-stats">
+          <div class="film-stat"><span class="film-stat-val">$1B+</span><span class="film-stat-label">הכנסות</span></div>
+          <div class="film-stat"><span class="film-stat-val">152</span><span class="film-stat-label">דקות</span></div>
+          <div class="film-stat"><span class="film-stat-val">94%</span><span class="film-stat-label">Rotten Tomatoes</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MOVIE ROWS -->
+    <div class="movies-list">
+      <div class="movie-row">
+        <img class="movie-row-poster" src="https://upload.wikimedia.org/wikipedia/en/7/7f/Batman_1989_poster.jpg" alt="Batman 1989" onerror="this.style.background='#222'">
+        <span class="movie-row-year">1989</span>
+        <div class="movie-row-info">
+          <h4>Batman</h4>
+          <p class="cast">מייקל קיטון · ג'ק ניקולסון | במאי: טים ברטון</p>
+          <p>הסרט שהחזיר את באטמן. ברטון יוצר גות'הם גותי ומסתורי. ניקולסון מציג ג'וקר מגלומן וצבעוני שהפך לאייקון. הצלחה מסחרית ענקית שהוכיחה שסרטי קומיקס יכולים להיות רציניים.</p>
+        </div>
+        <div class="movie-row-stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">☆</span></div>
+      </div>
+
+      <div class="movie-row">
+        <img class="movie-row-poster" src="https://upload.wikimedia.org/wikipedia/en/7/77/Batman_returns_poster.jpg" alt="Batman Returns" onerror="this.style.background='#222'">
+        <span class="movie-row-year">1992</span>
+        <div class="movie-row-info">
+          <h4>Batman Returns</h4>
+          <p class="cast">מייקל קיטון · דני דה-ויטו · מישל פייפר | במאי: טים ברטון</p>
+          <p>הסרט האפל ביותר של ברטון. קאטוומן של פייפר ופינגווין של דה-ויטו הם שניים מהייצוגים הטובים ביותר של הדמויות. גיהינום ויזואלי שהוכיח שברטון הוא המלך של הגותי.</p>
+        </div>
+        <div class="movie-row-stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">☆</span></div>
+      </div>
+
+      <div class="movie-row">
+        <img class="movie-row-poster" src="https://upload.wikimedia.org/wikipedia/en/3/34/Batman_begins.jpg" alt="Batman Begins" onerror="this.style.background='#222'">
+        <span class="movie-row-year">2005</span>
+        <div class="movie-row-info">
+          <h4>Batman Begins</h4>
+          <p class="cast">כריסטיאן בייל · מייקל קיין · ליאם ניסון | במאי: כריסטופר נולאן</p>
+          <p>האיפוס הגמור. נולאן מספר את סיפור המקור בצורה ריאליסטית ומשכנעת. בייל מציג ברוס ווין עם עומק פסיכולוגי שלא נראה קודם. הבסיס לטרילוגיה המוצלחת ביותר.</p>
+        </div>
+        <div class="movie-row-stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span></div>
+      </div>
+
+      <div class="movie-row">
+        <img class="movie-row-poster" src="https://upload.wikimedia.org/wikipedia/en/8/83/Dark_knight_rises_poster.jpg" alt="Dark Knight Rises" onerror="this.style.background='#222'">
+        <span class="movie-row-year">2012</span>
+        <div class="movie-row-info">
+          <h4>The Dark Knight Rises</h4>
+          <p class="cast">כריסטיאן בייל · טום הארדי · אן הת'אוויי | במאי: כריסטופר נולאן</p>
+          <p>סיום אפי לטרילוגיה. ביין שובר את בייל הן פיזית והן נפשית. הת'אוויי מציגה קאטוומן מסוגננת. הסרט שואל מה מחיר האמת ומה שווה הגיבור ללא הכאב.</p>
+        </div>
+        <div class="movie-row-stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">☆</span></div>
+      </div>
+
+      <div class="movie-row">
+        <img class="movie-row-poster" src="https://upload.wikimedia.org/wikipedia/en/d/d4/Batman_v_Superman_dawn_of_justice_theatrical_poster.jpg" alt="Batman v Superman" onerror="this.style.background='#222'">
+        <span class="movie-row-year">2016</span>
+        <div class="movie-row-info">
+          <h4>Batman v Superman: Dawn of Justice</h4>
+          <p class="cast">בן אפלק · הנרי קאוויל | במאי: זאק סניידר</p>
+          <p>המפגש הראשון בין שני ענקי DC. סניידר יוצר ויזואל עוצמתי אך עלילה שנויה במחלוקת. אפלק מציג באטמן מבוגר ועייף — ייצוג מעניין שרבים אהבו.</p>
+        </div>
+        <div class="movie-row-stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">☆</span><span class="star">☆</span></div>
+      </div>
+
+      <div class="movie-row">
+        <img class="movie-row-poster" src="https://upload.wikimedia.org/wikipedia/en/b/b0/The_Batman_%28film%29_poster.jpg" alt="The Batman 2022" onerror="this.style.background='#222'">
+        <span class="movie-row-year">2022</span>
+        <div class="movie-row-info">
+          <h4>The Batman</h4>
+          <p class="cast">רוברט פטינסון · זואי קרביץ' · פול דאנו | במאי: מאט ריבס</p>
+          <p>חזרה לנואר. פטינסון מגלם באטמן בשנותיו השניות — טירון שעדיין לומד. ריבס הופך את גות'הם לנשמה עצמאית. רידלר הפך לאחד מהאנטגוניסטים המפחידים ביותר בהיסטוריית הסרטים.</p>
+        </div>
+        <div class="movie-row-stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span></div>
+      </div>
+
+      <div class="movie-row">
+        <img class="movie-row-poster" src="https://upload.wikimedia.org/wikipedia/en/a/ab/Batman_mask_of_the_phantasm.jpg" alt="Mask of the Phantasm" onerror="this.style.background='#222'">
+        <span class="movie-row-year">1993</span>
+        <div class="movie-row-info">
+          <h4>Batman: Mask of the Phantasm</h4>
+          <p class="cast">קווין קונרוי (קול) · דנה דלני | במאי: ברוס טימם</p>
+          <p>פנינה נסתרת. סרט האנימציה הזה, מבוסס על הסדרה האייקונית, נחשב לאחד הטובים ביותר שנעשו לבאטמן. קונרוי הוא קול באטמן האולטימטיבי לדורות שלמים.</p>
+        </div>
+        <div class="movie-row-stars"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="actors">
+  <div class="container">
+    <div class="section-label">מי לבש את הגלימה</div>
+    <h2 class="actors-title">שחקני <span>באטמן</span></h2>
+    <div class="actors-grid">
+      <div class="actor-card">
+        <div class="actor-num">1</div>
+        <h4 class="actor-name">אדם ווסט</h4>
+        <p class="actor-years">1966</p>
+        <p class="actor-note">הגרסה הקמפית והצבעונית. "Holy Batman!" — הסדרה שהכניסה באטמן לכל בית.</p>
+      </div>
+      <div class="actor-card">
+        <div class="actor-num">2</div>
+        <h4 class="actor-name">מייקל קיטון</h4>
+        <p class="actor-years">1989 · 1992</p>
+        <p class="actor-note">גרסת ברטון הגותית. קיטון הפגין עומק שלא ציפו ממנו — ועשה את זה בגדול.</p>
+      </div>
+      <div class="actor-card">
+        <div class="actor-num">3</div>
+        <h4 class="actor-name">כריסטיאן בייל</h4>
+        <p class="actor-years">2005 · 2008 · 2012</p>
+        <p class="actor-note">הטרילוגיה של נולאן. בייל הפך את ברוס ווין לדמות פסיכולוגית עמוקה ומורכבת.</p>
+      </div>
+      <div class="actor-card">
+        <div class="actor-num">4</div>
+        <h4 class="actor-name">בן אפלק</h4>
+        <p class="actor-years">2016 · 2017</p>
+        <p class="actor-note">באטמן מבוגר ועייף. אפלק הציג גרסה ציניקנית שחייבת בה הדמות אחרי עשורים.</p>
+      </div>
+      <div class="actor-card">
+        <div class="actor-num">5</div>
+        <h4 class="actor-name">רוברט פטינסון</h4>
+        <p class="actor-years">2022–</p>
+        <p class="actor-note">הגרסה הנואריסטית. פטינסון מציג גיבור צעיר שעדיין לא פתר את עצמו.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="next-page">
+  <div class="container">
+    <p>הפרק הבא</p>
+    <h3>אויבי גות'הם</h3>
+    <a href="villains.html" class="btn-next">פגוש את האויבים →</a>
+  </div>
+</div>
+
+<footer>
+  <div class="container">
+    <nav class="footer-nav">
+      <a href="index.html">ראשי</a>
+      <a href="origin.html">מקור</a>
+      <a href="movies.html">סרטים</a>
+      <a href="villains.html">אויבים</a>
+      <a href="universe.html">יקום DC</a>
+    </nav>
+    <p class="footer-txt">באטמן — האביר האפל של גות'הם | DC Comics 1939–2024</p>
+  </div>
+</footer>
+
+<script>
+  const cursor=document.getElementById('cursor'),ring=document.getElementById('cursor-ring');
+  let mx=0,my=0,rx=0,ry=0;
+  document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cursor.style.left=mx+'px';cursor.style.top=my+'px';});
+  (function a(){rx+=(mx-rx)*0.15;ry+=(my-ry)*0.15;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(a);})();
+  const nb=document.getElementById('navbar');
+  window.addEventListener('scroll',()=>nb.classList.toggle('scrolled',scrollY>80));
+  const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.style.opacity='1';e.target.style.transform='translateY(0)'}}),{threshold:0.05});
+  document.querySelectorAll('.movie-row,.actor-card,.film-featured').forEach(el=>{el.style.opacity='0';el.style.transform='translateY(25px)';el.style.transition='opacity 0.6s ease,transform 0.6s ease';obs.observe(el);});
+</script>
+</body>
+</html>
